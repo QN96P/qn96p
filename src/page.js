@@ -17,6 +17,11 @@ const ui = {
     portrait: 'Chân dung Tạ Quân',
     statsNote: `Tổng số liệu TikTok Effect House, ghi nhận ngày ${statsDate}.`,
     tools: 'Công cụ mình dùng',
+    proofTitle: 'Nhà sáng tạo hàng đầu của Effect House',
+    proofText: 'Danh hiệu TikTok ghi trên hồ sơ @qn96p, cùng huy hiệu Diamond trong Effect House.',
+    proofLink: 'Xem hồ sơ trên TikTok',
+    proofNote: 'Ảnh chụp màn hình tháng 12/2026. Bấm vào ảnh để xem lớn.',
+    proofAlt: ['Bảng tổng quan Effect House: 6.360.019.818 lượt xem, 323.416.190 lượt dùng thử, 21.820.375 bài đăng, 426.052.655 lượt thích, 24.143.171 lượt chia sẻ', 'Huy hiệu Diamond trong Effect House', 'Hồ sơ TikTok @qn96p ghi Nhà sáng tạo hàng đầu của Effect House, 839,4 nghìn người theo dõi'],
     servicesTitle: 'Mình nhận làm',
     projectsTitle: 'Dự án gần đây',
     projectsLead: 'Đã hợp tác với nhiều nhãn hàng trong và ngoài nước.',
@@ -39,6 +44,11 @@ const ui = {
     portrait: 'Portrait of Ta Quan',
     statsNote: `TikTok Effect House totals as of ${statsDate}.`,
     tools: 'Tools I use',
+    proofTitle: 'A top Effect House creator',
+    proofText: 'TikTok shows this title on the @qn96p profile, alongside a Diamond badge in Effect House.',
+    proofLink: 'View the TikTok profile',
+    proofNote: 'Screenshots taken in December 2026. Select an image to enlarge it.',
+    proofAlt: ['Effect House overview: 6,360,019,818 views, 323,416,190 tries, 21,820,375 posts, 426,052,655 likes, 24,143,171 shares', 'Diamond badge in Effect House', 'TikTok profile @qn96p labelled top Effect House creator, 839.4K followers'],
     servicesTitle: 'What I make',
     projectsTitle: 'Recent projects',
     projectsLead: 'I have worked with brands in Vietnam and abroad.',
@@ -67,6 +77,10 @@ function cover(v, lang) {
     ? `<img src="/images/covers/${file}?v=${Math.round(statSync(new URL(`../public/images/covers/${file}`, import.meta.url)).mtimeMs)}" alt="" loading="lazy" width="540" height="960">`
     : `<span class="placeholder"><span>${esc(v.title[lang])}</span></span>`;
 }
+
+// Ảnh chụp làm bằng chứng cho số liệu, nằm trong public/images/proof/.
+const shot = (name, alt, width, height) =>
+  `<a class="shot shot-${name}" href="/images/proof/${name}.webp" ${external}><img src="/images/proof/${name}.webp" alt="${esc(alt)}" loading="lazy" width="${width}" height="${height}"></a>`;
 
 function layout(lang, body) {
   const t = ui[lang];
@@ -135,6 +149,20 @@ export function homePage(lang) {
   <dl class="stats">${stats.map((s) => `<div><dt>${s.label[lang]}</dt><dd>${s.value[lang]}</dd></div>`).join('')}</dl>
   <p class="note">${t.statsNote}</p>
   <p class="toolline"><span>${t.tools}</span><b>TikTok Effect House</b><b>CapCut</b><b>Seedance</b><b>Runway</b></p>
+</section>
+
+<section class="wrap block" id="xac-thuc">
+  <h2>${t.proofTitle}</h2>
+  <div class="proof">
+    ${shot('tong-quan', t.proofAlt[0], 951, 305)}
+    ${shot('huy-hieu', t.proofAlt[1], 217, 216)}
+    ${shot('ho-so', t.proofAlt[2], 621, 430)}
+    <div class="proof-text">
+      <p>${t.proofText}</p>
+      <a class="btn" href="${socials[0].url}" ${external}>${t.proofLink}</a>
+    </div>
+  </div>
+  <p class="note">${t.proofNote}</p>
 </section>
 
 <section class="wrap block" id="dich-vu">
