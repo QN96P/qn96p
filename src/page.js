@@ -93,7 +93,7 @@ function layout(lang, body) {
 <body>
 <a class="skip" href="#main">${t.skip}</a>
 <header class="wrap top">
-  <a class="brand" href="${home}"><img src="/images/logo.png" alt="" width="40" height="40">Tạ Quân</a>
+  <a class="brand" href="${home}"><img src="/images/logo.png" alt="" width="40" height="40">QN96P</a>
   <nav class="desktop" aria-label="${t.menu}">${links}</nav>
   <div class="tools-top">
     <a class="lang" href="${otherHome}" hreflang="${lang === 'vi' ? 'en' : 'vi'}" aria-label="${t.other}">${t.otherShort}</a>
