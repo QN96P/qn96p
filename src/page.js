@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { contact, socials, stats, statsDate, services, projects, videos } from './content.js';
 
@@ -64,7 +64,7 @@ function cover(v, lang) {
   const file = ['jpg', 'webp', 'png'].map((ext) => `${v.cover}.${ext}`)
     .find((f) => existsSync(fileURLToPath(new URL(`../public/images/covers/${f}`, import.meta.url))));
   return file
-    ? `<img src="/images/covers/${file}" alt="" loading="lazy" width="540" height="960">`
+    ? `<img src="/images/covers/${file}?v=${Math.round(statSync(new URL(`../public/images/covers/${file}`, import.meta.url)).mtimeMs)}" alt="" loading="lazy" width="540" height="960">`
     : `<span class="placeholder"><span>${esc(v.title[lang])}</span></span>`;
 }
 

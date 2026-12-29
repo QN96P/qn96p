@@ -80,7 +80,7 @@ export const projects = [
 // đặt tên đúng bằng "cover" bên dưới, ví dụ cuoi-1.jpg. Chưa có ảnh thì web tự vẽ bìa.
 const tiktok = (id) => `https://www.tiktok.com/@qn96p/video/${id}`;
 export const videos = [
-  { cover: 'cuoi-1', url: tiktok('7722738819316927764'), title: { vi: 'Bốn thời đại, một chuyện tình', en: 'Four eras, one love story' } },
+  { cover: 'cuoi-1', url: tiktok('7722850083280112916'), title: { vi: 'Bốn thời đại, một chuyện tình', en: 'Four eras, one love story' } },
   { cover: 'cuoi-2', url: tiktok('7724379105323535637'), title: { vi: 'Cổ trang đêm đèn lồng', en: 'Lantern night, period costume' } },
   { cover: 'cuoi-3', url: tiktok('7716901807770848518'), title: { vi: 'MV cưới Tokyo', en: 'Tokyo wedding video' } },
   { cover: 'viral-1', url: tiktok('7432910343640288520'), title: { vi: 'AI War', en: 'AI War' }, views: { vi: '4,1 triệu lượt xem', en: '4.1M views' } },
