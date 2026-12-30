@@ -5,6 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { ZONES, PETS } from './content.js';
 import { createPets } from './pets.js';
 
@@ -14,6 +16,9 @@ const CYAN = 0x2ef2ee, BLUE = 0x5b9bea;
 export function createWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // mỗi khung chỉ vẽ bóng một lần, dù cảnh được vẽ nhiều lượt
   // Viền nét đậm quanh vật thể, kiểu hoạt hình
   const outline = new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: [0.04, 0.03, 0.12] });
   const noLine = (material) => { material.userData.outlineParameters = { visible: false }; return material; };
@@ -22,9 +27,15 @@ export function createWorld(canvas) {
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 
   // Ánh sáng và 3 mức sáng tối rõ ràng (cel shading)
-  scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x4a3b7a, 1.5));
-  const moonLight = new THREE.DirectionalLight(0xfff1e0, 2.1);
+  scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x4a3b7a, 1.35));
+  const moonLight = new THREE.DirectionalLight(0xfff1e0, 2.5);
   moonLight.position.set(-25, 40, 20);
+  moonLight.castShadow = true;
+  const shadowSize = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; // điện thoại dùng bóng nhẹ hơn
+  moonLight.shadow.mapSize.set(shadowSize, shadowSize);
+  Object.assign(moonLight.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 120 });
+  moonLight.shadow.bias = -0.0004;
+  moonLight.shadow.normalBias = 0.03;
   scene.add(moonLight);
   const steps = new THREE.DataTexture(new Uint8Array([105, 175, 255]), 3, 1, THREE.RedFormat);
   steps.minFilter = steps.magFilter = THREE.NearestFilter;
@@ -32,6 +43,22 @@ export function createWorld(canvas) {
 
   const mat = (color, extra) => new THREE.MeshToonMaterial({ color, gradientMap: steps, ...extra });
   const lit = (color) => new THREE.MeshBasicMaterial({ color });
+  // Vân nền: nhiễu tính theo toạ độ thế giới nên không bị kéo giãn trên đường hay bệ
+  const grain = (material) => {
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = 'varying vec2 vGround;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n  vGround = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      shader.fragmentShader = `varying vec2 vGround;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float big = noise(vGround * 0.16), mid = noise(vGround * 0.7), fine = noise(vGround * 3.2);
+        diffuseColor.rgb *= 0.62 + big * 0.42 + mid * 0.22 + fine * 0.16;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 1.18, 1.12), smoothstep(0.52, 0.78, noise(vGround * 0.11 + 7.3)));`);
+    };
+    return material;
+  };
   function mesh(geo, material, x = 0, y = 0, z = 0, parent = scene) {
     const m = new THREE.Mesh(geo, material);
     m.position.set(x, y, z);
@@ -106,14 +133,14 @@ export function createWorld(canvas) {
   const orbit = mesh(new THREE.TorusGeometry(17, 0.16, 6, 96, Math.PI * 1.4), noLine(new THREE.MeshBasicMaterial({ color: 0x7b7fe6, fog: false })), 0, 0, 0, emblem);
 
   /* ---------- Đảo ---------- */
-  cyl(ISLAND_R, ISLAND_R - 2, 2, 64, mat(0x25427a), 0, -1, 0);
+  cyl(ISLAND_R, ISLAND_R - 2, 2, 64, grain(mat(0x25427a)), 0, -1, 0);
   cyl(ISLAND_R - 2, ISLAND_R - 9, 6, 18, mat(0x2b2a63), 0, -5, 0);
   mesh(new THREE.ConeGeometry(ISLAND_R - 9, 24, 12), mat(0x1c1b45), 0, -20, 0).rotation.x = Math.PI;
   const flat = (geo, material, x, y, z) => { const m = mesh(geo, material, x, y, z); m.rotation.x = -Math.PI / 2; return m; };
   const neon = (color) => noLine(lit(color));
   for (const [r, w, y] of [[ISLAND_R - 0.3, 0.45, 0.04], [ISLAND_R - 2.2, 0.1, 0.04], [ISLAND_R - 9, 0.07, 0.015]]) flat(new THREE.RingGeometry(r - w, r, 128), neon(CYAN), 0, y, 0);
   // Ô lục giác trang trí mặt đất
-  const hexMats = [0x2c5286, 0x284a80, 0x31598c].map((c) => noLine(mat(c)));
+  const hexMats = [0x2c5286, 0x284a80, 0x31598c].map((c) => noLine(grain(mat(c))));
   const hexGeo = new THREE.CircleGeometry(1.9, 6);
   for (let ix = -12; ix <= 12; ix++) for (let iz = -12; iz <= 12; iz++) {
     const x = ix * 3.5, z = iz * 4 + (ix & 1) * 2;
@@ -121,7 +148,7 @@ export function createWorld(canvas) {
   }
 
   // Quảng trường với logo Q và các vòng quay
-  cyl(8, 8.4, 0.12, 64, mat(0x39448c), 0, 0.02, 0);
+  cyl(8, 8.4, 0.12, 64, grain(mat(0x39448c)), 0, 0.02, 0);
   flat(new THREE.RingGeometry(7.6, 7.85, 64), neon(CYAN), 0, 0.1, 0);
   flat(new THREE.RingGeometry(2.5, 3.1, 64), neon(CYAN), 0, 0.1, 0);
   box(2.4, 0.04, 0.6, neon(CYAN), 2.7, 0.1, 2.7, scene).rotation.y = -Math.PI / 4;
@@ -135,7 +162,7 @@ export function createWorld(canvas) {
   // Đường dẫn: mặt đường tối, viền neon, mũi sáng chạy từ giữa ra từng khu
   const flows = [];
   const arrowGeo = new THREE.CircleGeometry(0.45, 3, 0).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2);
-  const road = mat(0x303a7c);
+  const road = grain(mat(0x303a7c));
   for (const q of ZONES) {
     const len = Math.hypot(q.x, q.z), ux = q.x / len, uz = q.z / len, angle = Math.atan2(q.x, q.z);
     const from = 8, to = len - ZONE_R + 0.6, mid = (from + to) / 2;
@@ -147,8 +174,8 @@ export function createWorld(canvas) {
       flows.push({ m, ux, uz, from, to, phase: i / 4 });
     }
     // Bệ lục giác của khu
-    cyl(ZONE_R - 0.2, ZONE_R + 0.4, 0.1, 6, mat(0x39448c), q.x, 0.02, q.z);
-    cyl(ZONE_R - 1.6, ZONE_R - 1.4, 0.14, 6, mat(0x444f9c), q.x, 0.03, q.z);
+    cyl(ZONE_R - 0.2, ZONE_R + 0.4, 0.1, 6, grain(mat(0x39448c)), q.x, 0.02, q.z);
+    cyl(ZONE_R - 1.6, ZONE_R - 1.4, 0.14, 6, grain(mat(0x444f9c)), q.x, 0.03, q.z);
     flat(new THREE.RingGeometry(ZONE_R - 0.45, ZONE_R - 0.25, 6, 1, Math.PI / 6), neon(q.color), q.x, 0.11, q.z);
   }
 
@@ -189,6 +216,31 @@ export function createWorld(canvas) {
   const PX = 20, PZ = 20;
   cyl(6.4, 6.4, 0.3, 36, mat(0xa9aedd), PX, 0.1, PZ);
   cyl(5.7, 5.7, 0.32, 36, noLine(mat(0x35c6dd, { emissive: 0x0f6f9a, emissiveIntensity: 0.5 })), PX, 0.12, PZ);
+  const water = new Reflector(new THREE.CircleGeometry(5.7, 48), {
+    textureWidth: 768, textureHeight: 768, multisample: 0, clipBias: 0.003, color: 0x1b7f9c,
+    shader: {
+      name: 'PondWater',
+      uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, time: { value: 0 } },
+      vertexShader: `uniform mat4 textureMatrix; varying vec4 vMirror; varying vec2 vPos;
+        void main(){ vPos = position.xy; vMirror = textureMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform float time; varying vec4 vMirror; varying vec2 vPos;
+        void main(){
+          vec2 wave = vec2(sin(vPos.y * 3.1 + time * 1.6) + sin((vPos.x + vPos.y) * 5.3 - time * 2.1),
+                           cos(vPos.x * 2.7 - time * 1.3) + sin((vPos.x - vPos.y) * 4.6 + time * 1.8));
+          vec4 uv = vMirror; uv.xy += wave * 0.006 * uv.w;
+          vec3 mirror = texture2DProj(tDiffuse, uv).rgb;
+          float edge = smoothstep(4.2, 5.7, length(vPos));
+          float glint = pow(max(0.0, sin(length(vPos) * 4.0 - time * 2.0 + wave.x)), 14.0);
+          vec3 c = mix(color * 0.45, mirror, 0.7) + color * 0.3 * edge + vec3(0.25, 0.8, 0.9) * glint * 0.12;
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    },
+  });
+  noLine(water.material);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(PX, 0.285, PZ);
+  scene.add(water);
   for (let i = 0; i < 9; i++) {
     const a = rand() * Math.PI * 2, r = rand() * 4.6, x = PX + Math.cos(a) * r, z = PZ + Math.sin(a) * r;
     cyl(0.55, 0.55, 0.04, 9, mat(0x2f9a6a), x, 0.3, z);
@@ -468,28 +520,58 @@ export function createWorld(canvas) {
     waves.push({ m, age: 0 });
   }
 
-  /* ---------- Hậu kỳ phát sáng (bloom) ---------- */
+  // Mọi vật khối hoạt hình đều đổ và nhận bóng
+  scene.traverse((o) => { if (o.isMesh && o.material.isMeshToonMaterial) o.castShadow = o.receiveShadow = true; });
+
+  /* ---------- Hậu kỳ: phát sáng và chỉnh màu ---------- */
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   const scenePass = new Pass();
   scenePass.needsSwap = false;
   scenePass.render = (r, writeBuffer, readBuffer) => { r.setRenderTarget(readBuffer); r.clear(); outline.render(scene, camera); };
   composer.addPass(scenePass);
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.4, 0.72));
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.4, 0.72);
+  composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
-  let bloom = true, slow = 0, samples = 0;
+  // Màu phim: tăng tương phản, vùng tối ngả xanh, vùng sáng ngả ấm, tối nhẹ bốn góc
+  composer.addPass(new ShaderPass({
+    name: 'ColorGrade',
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+      void main(){
+        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(l), c, 1.1);
+        c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);
+        c *= mix(vec3(0.91, 1.0, 1.1), vec3(1.09, 1.01, 0.91), smoothstep(0.15, 0.75, l));
+        c *= 1.0 - 0.28 * smoothstep(0.35, 0.85, distance(vUv, vec2(0.5)));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  }));
+  // Mức 2: đầy đủ. Mức 1: bỏ phát sáng và phản chiếu. Mức 0: bỏ luôn bóng đổ và chỉnh màu.
+  let quality = 2, slow = 0, samples = 0;
   function setSize(w, h) {
     renderer.setSize(w, h, false);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(w, h);
   }
   function render(rawDt) {
-    // Máy yếu (dưới khoảng 35 khung hình/giây) thì tự tắt phát sáng cho mượt
-    if (bloom && !document.hidden && rawDt < 0.5) {
+    // Máy yếu (dưới khoảng 35 khung hình/giây) thì tự hạ từng mức cho mượt
+    if (quality && !document.hidden && rawDt < 0.5) {
       slow += rawDt;
-      if (++samples >= 90) { if (slow / samples > 0.029) bloom = false; slow = samples = 0; }
+      if (++samples >= 90) {
+        if (slow / samples > 0.029) {
+          quality--;
+          bloomPass.enabled = water.visible = false;
+          moonLight.castShadow = quality > 0;
+        }
+        slow = samples = 0;
+      }
     }
-    if (bloom) composer.render();
+    water.material.uniforms.time.value = clock.value;
+    renderer.shadowMap.needsUpdate = true;
+    if (quality) composer.render();
     else { renderer.setRenderTarget(null); outline.render(scene, camera); }
   }
 
