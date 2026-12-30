@@ -13,7 +13,7 @@ const ui = {
     role: 'Tạ Quân, nhà sáng tạo hiệu ứng và video AI',
     h1: ['Làm hiệu ứng', 'để mọi người', 'cùng chơi'],
     lead: 'Mình làm hiệu ứng TikTok, template CapCut và video AI cho thương hiệu và cá nhân.',
-    work: 'Xem dự án', hire: 'Gửi email đặt làm',
+    work: 'Xem dự án', hire: 'Gửi email đặt làm', island: 'Khám phá đảo QN96P',
     portrait: 'Chân dung Tạ Quân',
     statsNote: `Tổng số liệu TikTok Effect House, ghi nhận ngày ${statsDate}.`,
     tools: 'Công cụ mình dùng',
@@ -40,7 +40,7 @@ const ui = {
     role: 'Ta Quan, effect and AI video creator',
     h1: ['Effects that', 'people want', 'to play'],
     lead: 'I make TikTok effects, CapCut templates and AI video for brands and individuals.',
-    work: 'See projects', hire: 'Email me a brief',
+    work: 'See projects', hire: 'Email me a brief', island: 'Explore QN96P Island',
     portrait: 'Portrait of Ta Quan',
     statsNote: `TikTok Effect House totals as of ${statsDate}.`,
     tools: 'Tools I use',
@@ -136,6 +136,7 @@ export function homePage(lang) {
     <div class="actions">
       <a class="btn solid" href="${mail}">${t.hire}</a>
       <a class="btn" href="#du-an">${t.work}</a>
+      <a class="btn" href="/dao/">${t.island}</a>
     </div>
   </div>
   <div class="stage">

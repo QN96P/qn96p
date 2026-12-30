@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="/images/favicon.png">
+  <title>Đảo QN96P | Chơi thử thế giới mở</title>
+  <meta name="description" content="Khám phá đảo QN96P: hiệu ứng TikTok, template CapCut, video AI.">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Oswald:wght@600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+  <canvas id="world" aria-label="Đảo QN96P"></canvas>
+
+  <header class="hud">
+    <a class="brand" href="/"><span class="ring"></span>QN96P</a>
+    <div class="stats">
+      <span class="pill">Độ thân <b id="bond">Người lạ</b></span>
+      <span class="pill">Pet <b id="petCount">0/5</b></span>
+      <span class="pill">Khu <b id="zoneCount">0/4</b></span>
+      <button class="pill" id="soundBtn" type="button" aria-pressed="true">Âm: bật</button>
+    </div>
+  </header>
+
+  <canvas id="map" width="240" height="240" aria-hidden="true"></canvas>
+
+  <div id="touch">
+    <div id="stick"><i></i></div>
+    <button id="jumpBtn" type="button">Nhảy</button>
+  </div>
+
+  <button id="openBtn" class="btn primary" type="button" hidden></button>
+  <div id="toast" role="status"></div>
+
+  <section id="intro" class="overlay">
+    <div class="card">
+      <p class="eyebrow">Bản chơi thử thế giới mở</p>
+      <h1>Đảo <span>QN96P</span></h1>
+      <p>Đi quanh đảo, ghé đủ 4 khu và làm quen 5 pet robot.</p>
+      <p class="keys desktop">WASD hoặc phím mũi tên để đi · Space để nhảy · Kéo chuột để xoay · E để mở khu</p>
+      <p class="keys mobile">Cần gạt bên trái để đi · Vuốt màn hình để xoay · Nút Nhảy bên phải</p>
+      <button id="startBtn" class="btn primary" type="button" disabled>Đang tải đảo…</button>
+    </div>
+  </section>
+
+  <section id="panel" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <p class="eyebrow" id="panelEyebrow"></p>
+      <h2 id="panelTitle"></h2>
+      <p id="panelText"></p>
+      <div id="activity" hidden>
+        <div id="actIcon" aria-hidden="true"></div>
+        <p id="chant" aria-live="polite"></p>
+        <div class="bar"><i id="actBar"></i></div>
+        <p id="actCount"></p>
+        <button id="actBtn" class="btn primary" type="button"></button>
+      </div>
+      <div id="panelLinks" class="links"></div>
+      <button id="closeBtn" class="btn" type="button">Chơi tiếp</button>
+    </div>
+  </section>
+
+  <script type="module" src="game.js"></script>
+  <script>
+    // Nếu thư viện 3D không tải được thì vẫn đưa khách về trang chính.
+    setTimeout(function () {
+      if (window.__ready) return;
+      var b = document.getElementById('startBtn');
+      b.textContent = 'Không tải được đảo. Mở qn96p.com';
+      b.disabled = false;
+      b.onclick = function () { location.href = 'https://qn96p.com/'; };
+    }, 12000);
+  </script>
+</body>
+</html>
